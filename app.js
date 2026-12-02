@@ -33,11 +33,7 @@ function showArticle(article) {
   const sections = article.sections.map(([heading, paragraph], index) => {
     const id = "section-" + (index + 1);
     const item = element("li", "");
-    const jump = link(heading, "#" + id);
-    jump.addEventListener("click", (event) => {
-      event.preventDefault();
-      document.getElementById(id).focus();
-    });
+    const jump = link(heading, "#doc/" + article.id + "/" + id);
     item.append(jump);
     contents.append(item);
     const title = element("h2", heading);
@@ -52,7 +48,9 @@ function showArticle(article) {
 }
 
 function render(moveFocus = false) {
-  const route = location.hash.slice(1) || "home";
+  const hash = location.hash.slice(1);
+  const sectionRoute = /^(doc\/[a-z]+)\/(section-\d+)$/u.exec(hash);
+  const route = sectionRoute?.[1] || hash || "home";
   view.replaceChildren();
   const article = articles.find((entry) => route === "doc/" + entry.id);
   const search = new URLSearchParams(route.startsWith("search?") ? route.slice(7) : "");
@@ -88,7 +86,10 @@ function render(moveFocus = false) {
     if (item.hash === "#" + (article?.category || route)) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
   }
-  if (moveFocus) {
+  const section = sectionRoute && document.getElementById(sectionRoute[2]);
+  if (section) {
+    section.focus();
+  } else if (moveFocus) {
     heading.tabIndex = -1;
     heading.focus();
     window.scrollTo(0, 0);
@@ -103,7 +104,9 @@ document.querySelector("#search").addEventListener("submit", (event) => {
   if (location.hash === target) render(true);
   else location.hash = target;
 });
-window.addEventListener("hashchange", () => {
-  if (location.hash !== "#main") render(true);
+document.querySelector(".skip").addEventListener("click", (event) => {
+  event.preventDefault();
+  document.querySelector("#main").focus();
 });
+window.addEventListener("hashchange", () => render(true));
 render();
